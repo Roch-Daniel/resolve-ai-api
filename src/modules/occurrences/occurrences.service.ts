@@ -44,6 +44,11 @@ type SearchableOccurrence = {
   } | null;
 };
 
+// Só id e nome: os demais dados do solicitante não saem nas listagens.
+const INCLUDE_CREATED_BY = {
+  createdBy: { select: { id: true, name: true } },
+} as const;
+
 @Injectable()
 export class OccurrencesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -295,6 +300,7 @@ export class OccurrencesService {
             }
           : {}),
       },
+      include: INCLUDE_CREATED_BY,
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
 
@@ -332,6 +338,7 @@ export class OccurrencesService {
             }
           : {}),
       },
+      include: INCLUDE_CREATED_BY,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
 
@@ -364,6 +371,7 @@ export class OccurrencesService {
             }
           : {}),
       },
+      include: INCLUDE_CREATED_BY,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
 
@@ -399,6 +407,7 @@ export class OccurrencesService {
           : {}),
       },
       include: {
+        ...INCLUDE_CREATED_BY,
         responsable: {
           select: {
             id: true,

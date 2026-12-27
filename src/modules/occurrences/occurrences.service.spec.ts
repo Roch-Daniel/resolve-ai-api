@@ -259,3 +259,35 @@ describe('OccurrencesService - updateAttendance', () => {
     expect(txMock.historyEvent.create).not.toHaveBeenCalled();
   });
 });
+
+describe('OccurrencesService - manager lists', () => {
+  const findMany = vi.fn();
+  const service = new OccurrencesService({
+    occurrence: { findMany },
+  } as unknown as PrismaService);
+  const pagination = { page: 1, pageSize: 10 };
+
+  beforeEach(() => {
+    findMany.mockReset().mockResolvedValue([]);
+  });
+
+  it.each([
+    ['findReviewQueue', () => service.findReviewQueue(pagination)],
+    ['findMyAttendances', () => service.findMyAttendances(2, pagination)],
+    ['findAllAdmin', () => service.findAllAdmin(pagination)],
+    ['findFinished', () => service.findFinished(pagination)],
+  ])(
+    'should include only the id and name of the requester in %s',
+    async (_method, list) => {
+      await list();
+
+      expect(findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          include: expect.objectContaining({
+            createdBy: { select: { id: true, name: true } },
+          }),
+        }),
+      );
+    },
+  );
+});

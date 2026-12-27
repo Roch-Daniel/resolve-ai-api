@@ -5,8 +5,11 @@ import {
   ValidatorConstraintInterface,
 } from 'class-validator';
 
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
-const MAX_BASE64_LENGTH = 4 * Math.ceil(MAX_IMAGE_SIZE / 3);
+import {
+  MAX_PHOTO_BASE64_LENGTH,
+  MAX_PHOTO_SIZE,
+} from '../constants/occurrences.constants.js';
+
 const MAX_IMAGE_PIXELS = 40_000_000;
 
 @ValidatorConstraint({
@@ -37,7 +40,7 @@ export class PhotoDataUrlValidator implements ValidatorConstraintInterface {
 
     if (
       base64.length === 0 ||
-      base64.length > MAX_BASE64_LENGTH ||
+      base64.length > MAX_PHOTO_BASE64_LENGTH ||
       base64.length % 4 !== 0
     ) {
       return false;
@@ -47,7 +50,7 @@ export class PhotoDataUrlValidator implements ValidatorConstraintInterface {
 
     if (
       buffer.length < 1 ||
-      buffer.length > MAX_IMAGE_SIZE ||
+      buffer.length > MAX_PHOTO_SIZE ||
       buffer.toString('base64') !== base64
     ) {
       return false;

@@ -416,7 +416,7 @@ Regras principais:
 - `description`: 10 a 2.000 caracteres;
 - `category`: um dos valores retornados por `GET /categories`;
 - `location`: texto obrigatório, até 200 caracteres;
-- `photoDataUrl`: opcional, imagem JPEG, PNG ou WebP válida, entre 1 byte e 5 MiB após decodificação;
+- `photoDataUrl`: opcional, imagem JPEG, PNG ou WebP válida, entre 1 byte e 5 MiB após decodificação. Em base64 a imagem ocupa um terço a mais, então o corpo JSON aceita até cerca de 7,25 MB; acima disso a API retorna `413`;
 - o autor é obtido da sessão autenticada;
 - status inicial `analise_pendente`;
 - prioridade e responsável inicialmente `null`;
@@ -652,6 +652,8 @@ Uma segunda tentativa de avaliação retorna `409 Conflict`.
 
 As rotas administrativas exigem token de `GESTOR`.
 
+As listagens paginadas abaixo incluem `createdBy`, com o `id` e o `name` de quem abriu a ocorrência, para exibição na interface.
+
 ### Fila de triagem
 
 `GET /api/v1/admin/occurrences/review`
@@ -795,16 +797,17 @@ As operações críticas gravam alteração da ocorrência e evento corresponden
 
 Os códigos mais utilizados pelas rotas e regras atuais:
 
-| Código | Significado  | Exemplos                                                                                   |
-| ------ | ------------ | ------------------------------------------------------------------------------------------ |
-| `200`  | OK           | Login, consultas, atualização de atendimento e avaliação.                                  |
-| `201`  | Created      | Cadastro, criação de ocorrência, comentário e operações `POST` sem código sobrescrito.     |
-| `204`  | No Content   | Logout.                                                                                    |
-| `400`  | Bad Request  | DTO inválido, ID inválido, senha e confirmação diferentes ou motivo ausente.               |
-| `401`  | Unauthorized | Token ausente, inválido, expirado/revogado ou credenciais inválidas.                       |
-| `403`  | Forbidden    | Usuário autenticado sem permissão ou gestor que não é responsável pelo atendimento.        |
-| `404`  | Not Found    | Recurso inexistente; em alguns acessos de solicitante, também oculta recurso de terceiros. |
-| `409`  | Conflict     | Ocorrência indisponível, transição inválida, avaliação duplicada ou versão desatualizada.  |
+| Código | Significado       | Exemplos                                                                                   |
+| ------ | ----------------- | ------------------------------------------------------------------------------------------ |
+| `200`  | OK                | Login, consultas, atualização de atendimento e avaliação.                                  |
+| `201`  | Created           | Cadastro, criação de ocorrência, comentário e operações `POST` sem código sobrescrito.     |
+| `204`  | No Content        | Logout.                                                                                    |
+| `400`  | Bad Request       | DTO inválido, ID inválido, senha e confirmação diferentes ou motivo ausente.               |
+| `401`  | Unauthorized      | Token ausente, inválido, expirado/revogado ou credenciais inválidas.                       |
+| `403`  | Forbidden         | Usuário autenticado sem permissão ou gestor que não é responsável pelo atendimento.        |
+| `404`  | Not Found         | Recurso inexistente; em alguns acessos de solicitante, também oculta recurso de terceiros. |
+| `409`  | Conflict          | Ocorrência indisponível, transição inválida, avaliação duplicada ou versão desatualizada.  |
+| `413`  | Payload Too Large | Corpo da requisição acima do limite de cerca de 7,25 MB.                                   |
 
 O NestJS utiliza as exceções HTTP padrão. Um envelope de erro unificado com código de domínio e detalhes por campo ainda deve ser consolidado se for exigido pelo contrato final de integração.
 
@@ -988,7 +991,8 @@ Os testes unitários ficam próximos aos módulos em `src/`:
 | `src/modules/evaluations/evaluations.service.spec.ts` |          4 | Avaliação válida, propriedade, status ativo e avaliação duplicada.                                        |
 | `src/modules/comments/comments.service.spec.ts`       |          5 | Comentário válido, perfil, propriedade, ocorrência finalizada e inexistente.                              |
 | `src/modules/occurrences/occurrences.service.spec.ts` |          8 | Autorização do responsável, versão antiga, transição inválida, ausência de mudança e conflitos simulados. |
-| **Total reportado**                                   |     **20** | **5 arquivos de teste.**                                                                                  |
+| `src/utils/body-parser.util.spec.ts`                  |          4 | Envio de foto acima do limite padrão, próxima de 5 MiB, acima de 5 MiB e corpo grande demais.             |
+| **Total reportado**                                   |     **24** | **6 arquivos de teste.**                                                                                  |
 
 Os testes de services utilizam mocks do Prisma. Eles verificam o comportamento do código e o tratamento de conflitos simulados, mas não substituem uma execução concorrente contra PostgreSQL real.
 
