@@ -1,0 +1,61 @@
+name: Provision Neon Gestor
+
+on:
+  workflow_dispatch:
+    inputs:
+      gestor_email:
+        description: "E-mail do usuário já cadastrado que será promovido"
+        required: true
+        type: string
+
+      confirm:
+        description: "Digite PROMOTE para confirmar a promoção"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neon-gestor-provisioning
+  cancel-in-progress: false
+
+jobs:
+  provision:
+    name: Promover usuário para GESTOR
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Gerar Prisma Client
+        run: npm run db:generate
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL_DIRECT }}
+
+      - name: Validar confirmação
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "PROMOTE" ]; then
+            echo "Confirmação inválida. Digite PROMOTE."
+            exit 1
+          fi
+
+      - name: Promover usuário para GESTOR
+        run: npm run db:provision-gestor
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL_DIRECT }}
+          GESTOR_EMAIL: ${{ inputs.gestor_email }}
+          PROVISION_GESTOR_CONFIRM: YES
