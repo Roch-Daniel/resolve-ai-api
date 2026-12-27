@@ -12,8 +12,14 @@ async function bootstrap(): Promise<void> {
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  const corsOrigin = corsOrigins.includes('*')
+    ? '*'
+    : corsOrigins.length > 0
+      ? corsOrigins
+      : false;
+
   app.enableCors({
-    origin: corsOrigins.length > 0 ? corsOrigins : false,
+    origin: corsOrigin,
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
